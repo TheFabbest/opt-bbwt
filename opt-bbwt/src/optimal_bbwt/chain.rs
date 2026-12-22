@@ -659,7 +659,11 @@ impl RotationSweep {
     }
     /// Are the two factor occurrences the same string? (same length and same hash; no char check)
     fn same_factor(&self, f: Factor, g: Factor) -> bool {
+        // uncomment for faster hash-based equality check (but beware of collisions)
         f.len == g.len && self.factor_hash(f) == self.factor_hash(g)
+
+        // uncomment for slower but collision-free equality check
+        //f.len == g.len && self.doubled[f.start..f.end()] == self.doubled[g.start..g.end()]
     }
     fn runs(&self) -> usize {
         self.sorted.runs()
@@ -845,12 +849,7 @@ impl RotationSweep {
                 len: 1,
             });
         }
-        // If `back` equals the old factor before it, no new factor is born: that block just grows,
-        // and its entries (already in the list) are renamed to the new last copy, see E2.
-        let grown_block = (old_left > 0)
-            .then(|| self.factors[self.factors.len() - 2])
-            .filter(|&before_back| self.same_factor(before_back, back));
-        self.stats.growth += grown_block.is_some() as u64;
+
         // Born owners: the last piece of each block of equal pieces, and `back` unless it only extends a block.
         let mut born_owners = Vec::new();
         for k in 0..pieces.len() {
@@ -858,7 +857,14 @@ impl RotationSweep {
                 born_owners.push(pieces[k]);
             }
         }
-        if grown_block.is_none() {
+
+        // If `back` equals the old factor before it, no new factor is born: that block just grows,
+        // and its entries (already in the list) are renamed to the new last copy, see E2.
+        let last_is_grown =
+            old_left > 0 && self.same_factor(self.factors[self.factors.len() - 2], back);
+        if last_is_grown {
+            self.stats.growth += 1;
+        } else {
             born_owners.push(back);
         }
 
@@ -878,11 +884,12 @@ impl RotationSweep {
                 // deleted now and inserted again later (in the new order).
                 (true, true) => {
                     let tail = lo.max(hi.saturating_sub(max_lcp));
-                    (tail > lo)
-                        .then_some(lo)
-                        .into_iter()
-                        .chain(tail..hi)
-                        .for_each(|q| self.delete_entry(wrap(q, text_len), true));
+                    if tail > lo {
+                        self.delete_entry(wrap(lo, text_len), true);
+                    }
+                    for q in tail..hi {
+                        self.delete_entry(wrap(q, text_len), true);
+                    }
                 }
                 // E. only born: the entry exists only after the rotation; queue it for insertion
                 _ => {
@@ -895,7 +902,8 @@ impl RotationSweep {
         // ---- E2. a grown block: its entries move to the new last copy, ids shift by |back| ----
         // The order of the entries does not change (same conjugates of the same factor). The new
         // ids are free: the positions of `back` were deleted above.
-        if let Some(old_last) = grown_block {
+        if last_is_grown {
+            let old_last = self.factors[self.factors.len() - 2];
             for k in 0..back.len {
                 let (old_id, new_id) = (
                     wrap(old_last.start + k, text_len),
