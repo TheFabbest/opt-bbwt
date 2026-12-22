@@ -67,6 +67,14 @@ The heuristics are based on the linear-time algorithm for computing the Lyndon f
 ## Contributing
 Contributions and requests for new features or improvements are welcome! Please feel free to open an issue or submit a pull request. If you have any questions or need help, don't hesitate to reach out.
 
+### Chores
+Before contributing, please run the following commands to ensure that your code adheres to the project's formatting and linting standards:
+
+```bash
+cargo fmt --all
+cargo clippy --all-targets --all-features -- -D warnings
+```
+
 ## References
 - [Bijective BWT Based Compression Schemes](https://doi.org/10.1007/s00224-025-10235-w)
 - [Bijective BWT: Implementing Linear-Time Lyndon Factorization of Conjugates and Discussing Open Problems](https://github.com/TheFabbest/Lyndon-Factorization-of-Conjugates)
