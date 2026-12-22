@@ -1,6 +1,7 @@
 //! Algorithms for Burrows-Wheeler transforms and related string operations.
 
 pub mod file;
+pub mod generators;
 pub mod heuristics;
 pub mod lyndon;
 pub mod optimal_bbwt;
